@@ -1,5 +1,15 @@
 package com.example
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.example.CrashReporter
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -31,7 +41,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -92,6 +101,44 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             OhanaTalkTheme {
+                var lastCrash by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(Unit) {
+                    lastCrash = withContext(Dispatchers.IO) {
+                        CrashReporter.readLastCrash(applicationContext)
+                    }
+                }
+                if (lastCrash != null) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            CrashReporter.clear(applicationContext)
+                            lastCrash = null
+                        },
+                        title = { Text("Last crash report") },
+                        text = {
+                            Text(
+                                text = lastCrash.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.verticalScroll(rememberScrollState())
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                lastCrash?.let { crash ->
+                                    runCatching {
+                                        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Ohana Talk crash", crash))
+                                    }
+                                }
+                            }) { Text("Copy") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = {
+                                CrashReporter.clear(applicationContext)
+                                lastCrash = null
+                            }) { Text("Dismiss") }
+                        }
+                    )
+                }
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     OhanaAppRoot()
                 }
