@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "PublicCreatorProfile": {
+      "title": "PublicCreatorProfile",
+      "description": "Publicly discoverable creator profile without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "coverPhotoUrl": { "type": "string" },
+        "country": { "type": "string" },
+        "city": { "type": "string" },
+        "bio": { "type": "string" },
+        "specialties": { "type": "string" },
+        "interests": { "type": "array" },
+        "categories": { "type": "array" },
+        "languages": { "type": "array" },
+        "verifiedBadge": { "type": "boolean" },
+        "featuredCreator": { "type": "boolean" },
+        "availableNow": { "type": "boolean" },
+        "acceptingPaidRequests": { "type": "boolean" },
+        "suspendedAccount": { "type": "boolean" },
+        "pricePerHourCents": { "type": "integer" },
+        "pricePerDayCents": { "type": "integer" },
+        "priceThreeDaysCents": { "type": "integer" },
+        "priceSevenDaysCents": { "type": "integer" },
+        "voiceNotePriceCents": { "type": "integer" },
+        "photoMessagePriceCents": { "type": "integer" },
+        "videoMessagePriceCents": { "type": "integer" },
+        "voiceCallPerMinCents": { "type": "integer" },
+        "videoCallPerMinCents": { "type": "integer" },
+        "promoDiscountPercent": { "type": "integer" },
+        "availabilityHours": { "type": "string" },
+        "dailyRequestLimit": { "type": "integer" },
+        "ratingAvg": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "completedConversations": { "type": "integer" },
+        "followersCount": { "type": "integer" },
+        "adviceDisclaimerType": { "type": "string" },
+        "membershipTier": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "displayName", "createdAt", "updatedAt"]
+    },
+    "PrivateUserAccount": {
+      "title": "PrivateUserAccount",
+      "description": "Owner-only PII, age verification, safety lists, and wallet balances.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "birthYear": { "type": "integer" },
+        "age18Confirmed": { "type": "boolean" },
+        "identityVerificationStatus": { "type": "string" },
+        "identityDocumentNote": { "type": "string" },
+        "twoFactorPreferred": { "type": "boolean" },
+        "allowDirectMessagesFromFollowers": { "type": "boolean" },
+        "hideOnlineStatus": { "type": "boolean" },
+        "exemptUserIds": { "type": "array" },
+        "blockedUserIds": { "type": "array" },
+        "favoriteCreatorIds": { "type": "array" },
+        "followingCreatorIds": { "type": "array" },
+        "paypalEmail": { "type": "string" },
+        "paypalMerchantId": { "type": "string" },
+        "paypalConnected": { "type": "boolean" },
+        "stripeConnectAccountId": { "type": "string" },
+        "stripeOnboardingComplete": { "type": "boolean" },
+        "preferredCurrency": { "type": "string" },
+        "availableBalanceCents": { "type": "integer" },
+        "pendingBalanceCents": { "type": "integer" },
+        "lifetimeEarningsCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "age18Confirmed", "birthYear", "createdAt", "updatedAt"]
+    },
+    "PaidConversation": {
+      "title": "PaidConversation",
+      "description": "Paid conversation request and active chat session.",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string" },
+        "requesterName": { "type": "string" },
+        "requesterPhotoUrl": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "creatorPhotoUrl": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "topic": { "type": "string" },
+        "introMessage": { "type": "string" },
+        "durationTier": { "type": "string" },
+        "durationMillis": { "type": "integer" },
+        "grossPriceCents": { "type": "integer" },
+        "platformFeePercent": { "type": "integer" },
+        "platformFeeCents": { "type": "integer" },
+        "creatorNetCents": { "type": "integer" },
+        "currency": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "paymentProvider": { "type": "string" },
+        "paypalOrderId": { "type": "string" },
+        "stripeCheckoutSessionId": { "type": "string" },
+        "status": { "type": "string" },
+        "expiresAtMillis": { "type": "integer" },
+        "lastMessagePreview": { "type": "string" },
+        "typingUserIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requesterId", "creatorId", "participantIds", "durationTier", "status", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time message in a paid conversation.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "messageType": { "type": "string" },
+        "textBody": { "type": "string" },
+        "translatedText": { "type": "string" },
+        "mediaUrl": { "type": "string" },
+        "mediaDurationSec": { "type": "integer" },
+        "callDurationSec": { "type": "integer" },
+        "readByRecipient": { "type": "boolean" },
+        "priceChargedCents": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "senderId", "messageType", "createdAt"]
+    },
+    "CreatorReview": {
+      "title": "CreatorReview",
+      "description": "Post-conversation rating and review.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string" },
+        "reviewerId": { "type": "string" },
+        "reviewerName": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "rating": { "type": "integer" },
+        "qualityScore": { "type": "integer" },
+        "comment": { "type": "string" },
+        "moderationStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["creatorId", "reviewerId", "conversationId", "rating", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Free social post in Ohana Community.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "authorVerified": { "type": "boolean" },
+        "postType": { "type": "string" },
+        "interestGroup": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "likedByUids": { "type": "array" },
+        "moderationStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "postType", "title", "body", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Comment on an Ohana Community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorPhotoUrl": { "type": "string" },
+        "body": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "body", "createdAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Verified ledger record for earnings, payouts, and fees.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "counterpartyId": { "type": "string" },
+        "counterpartyName": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "txType": { "type": "string" },
+        "grossAmountCents": { "type": "integer" },
+        "platformFeeCents": { "type": "integer" },
+        "netAmountCents": { "type": "integer" },
+        "currency": { "type": "string" },
+        "status": { "type": "string" },
+        "payoutMethod": { "type": "string" },
+        "paypalReferenceId": { "type": "string" },
+        "stripeReferenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "txType", "grossAmountCents", "status", "createdAt"]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "User safety report, dispute, or support request.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "targetContentId": { "type": "string" },
+        "reportType": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string" },
+        "adminNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reportType", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "PlatformConfig": {
+      "title": "PlatformConfig",
+      "description": "Owner-configured platform fee and membership settings.",
+      "type": "object",
+      "properties": {
+        "commissionPercent": { "type": "integer" },
+        "proMonthlyPriceCents": { "type": "integer" },
+        "eliteMonthlyPriceCents": { "type": "integer" },
+        "featuredBoostPriceCents": { "type": "integer" },
+        "activeCampaignTitle": { "type": "string" },
+        "activeCampaignDiscountPercent": { "type": "integer" },
+        "safetyPolicySummary": { "type": "string" },
+        "minWithdrawalCents": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commissionPercent", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users_public/{userId}": {
+      "schema": { "$ref": "PublicCreatorProfile" },
+      "description": "Public creator profiles for marketplace discovery."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "PrivateUserAccount" },
+      "description": "Private PII, verification, safety lists, and wallet state."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "PaidConversation" },
+      "description": "Paid chat requests and active sessions."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "ChatMessage" },
+      "description": "Messages inside a paid conversation."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "CreatorReview" },
+      "description": "Verified post-conversation creator reviews."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "CommunityPost" },
+      "description": "Public Ohana Community posts."
+    },
+    "/community_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "CommunityComment" },
+      "description": "Comments on community posts."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "WalletTransaction" },
+      "description": "Creator wallet ledger transactions."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "SafetyReport" },
+      "description": "Safety reports, disputes, and support requests."
+    },
+    "/platform_config/{docId}": {
+      "schema": { "$ref": "PlatformConfig" },
+      "description": "Global platform configuration."
+    }
+  }
+}

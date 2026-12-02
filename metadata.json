@@ -1,0 +1,6 @@
+{
+  "name": "Ohana Talk",
+  "description": "Paid social communication and creator economy platform by Redeemed Warrior. Monetize conversations, host real-time paid chats, connect in the Ohana Community, and grow with AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

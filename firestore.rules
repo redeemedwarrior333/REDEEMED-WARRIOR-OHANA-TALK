@@ -1,0 +1,436 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'godsredeemedwarrior@gmail.com')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidCurrency(val) {
+      return val in ['USD', 'EUR', 'GBP', 'CAD', 'AUD'];
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidPublicProfile(data) {
+      return isValidId(data.userId) &&
+        isStringBounded(data.username, 3, 30) &&
+        isStringBounded(data.displayName, 2, 60) &&
+        (!('photoUrl' in data) || isStringBounded(data.photoUrl, 0, 500)) &&
+        (!('coverPhotoUrl' in data) || isStringBounded(data.coverPhotoUrl, 0, 500)) &&
+        (!('country' in data) || isStringBounded(data.country, 0, 60)) &&
+        (!('city' in data) || isStringBounded(data.city, 0, 60)) &&
+        (!('bio' in data) || isStringBounded(data.bio, 0, 600)) &&
+        (!('specialties' in data) || isStringBounded(data.specialties, 0, 200)) &&
+        (!('interests' in data) || isValidStringList(data.interests, 14)) &&
+        (!('categories' in data) || isValidStringList(data.categories, 14)) &&
+        (!('languages' in data) || isValidStringList(data.languages, 8)) &&
+        data.verifiedBadge is bool &&
+        data.featuredCreator is bool &&
+        data.availableNow is bool &&
+        data.acceptingPaidRequests is bool &&
+        data.suspendedAccount is bool &&
+        data.pricePerHourCents is int && data.pricePerHourCents >= 0 && data.pricePerHourCents <= 500000 &&
+        data.pricePerDayCents is int && data.pricePerDayCents >= 0 && data.pricePerDayCents <= 2000000 &&
+        data.priceThreeDaysCents is int && data.priceThreeDaysCents >= 0 && data.priceThreeDaysCents <= 5000000 &&
+        data.priceSevenDaysCents is int && data.priceSevenDaysCents >= 0 && data.priceSevenDaysCents <= 10000000 &&
+        data.voiceNotePriceCents is int && data.voiceNotePriceCents >= 0 && data.voiceNotePriceCents <= 100000 &&
+        data.photoMessagePriceCents is int && data.photoMessagePriceCents >= 0 && data.photoMessagePriceCents <= 100000 &&
+        data.videoMessagePriceCents is int && data.videoMessagePriceCents >= 0 && data.videoMessagePriceCents <= 200000 &&
+        data.voiceCallPerMinCents is int && data.voiceCallPerMinCents >= 0 && data.voiceCallPerMinCents <= 50000 &&
+        data.videoCallPerMinCents is int && data.videoCallPerMinCents >= 0 && data.videoCallPerMinCents <= 100000 &&
+        data.promoDiscountPercent is int && data.promoDiscountPercent >= 0 && data.promoDiscountPercent <= 80 &&
+        (!('availabilityHours' in data) || isStringBounded(data.availabilityHours, 0, 120)) &&
+        data.dailyRequestLimit is int && data.dailyRequestLimit >= 1 && data.dailyRequestLimit <= 100 &&
+        data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5 &&
+        data.reviewCount is int && data.reviewCount >= 0 &&
+        data.completedConversations is int && data.completedConversations >= 0 &&
+        data.followersCount is int && data.followersCount >= 0 &&
+        data.adviceDisclaimerType in ['CASUAL', 'COACHING_NON_LICENSED', 'MENTORSHIP'] &&
+        data.membershipTier in ['FREE', 'PRO', 'ELITE'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrivateUser(data) {
+      return isValidId(data.userId) &&
+        (!('email' in data) || isStringBounded(data.email, 0, 120)) &&
+        data.birthYear is int && data.birthYear >= 1900 && data.birthYear <= 2008 &&
+        data.age18Confirmed is bool && data.age18Confirmed == true &&
+        data.identityVerificationStatus in ['UNVERIFIED', 'PENDING', 'VERIFIED', 'REJECTED'] &&
+        (!('identityDocumentNote' in data) || isStringBounded(data.identityDocumentNote, 0, 200)) &&
+        data.twoFactorPreferred is bool &&
+        data.allowDirectMessagesFromFollowers is bool &&
+        data.hideOnlineStatus is bool &&
+        (!('exemptUserIds' in data) || isValidStringList(data.exemptUserIds, 50)) &&
+        (!('blockedUserIds' in data) || isValidStringList(data.blockedUserIds, 100)) &&
+        (!('favoriteCreatorIds' in data) || isValidStringList(data.favoriteCreatorIds, 100)) &&
+        (!('followingCreatorIds' in data) || isValidStringList(data.followingCreatorIds, 100)) &&
+        (!('paypalEmail' in data) || (isStringBounded(data.paypalEmail, 0, 120) && (data.paypalEmail == '' || data.paypalEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')))) &&
+        (!('paypalMerchantId' in data) || isStringBounded(data.paypalMerchantId, 0, 120)) &&
+        (!('paypalConnected' in data) || data.paypalConnected is bool) &&
+        (!('stripeConnectAccountId' in data) || isStringBounded(data.stripeConnectAccountId, 0, 120)) &&
+        (!('stripeOnboardingComplete' in data) || data.stripeOnboardingComplete is bool) &&
+        isValidCurrency(data.preferredCurrency) &&
+        data.availableBalanceCents is int && data.availableBalanceCents >= 0 &&
+        data.pendingBalanceCents is int && data.pendingBalanceCents >= 0 &&
+        data.lifetimeEarningsCents is int && data.lifetimeEarningsCents >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidConversation(data) {
+      return isValidId(data.requesterId) &&
+        isValidId(data.creatorId) &&
+        data.requesterId != data.creatorId &&
+        isStringBounded(data.requesterName, 1, 60) &&
+        (!('requesterPhotoUrl' in data) || isStringBounded(data.requesterPhotoUrl, 0, 500)) &&
+        isStringBounded(data.creatorName, 1, 60) &&
+        (!('creatorPhotoUrl' in data) || isStringBounded(data.creatorPhotoUrl, 0, 500)) &&
+        data.participantIds is list && data.participantIds.size() == 2 &&
+        data.requesterId in data.participantIds && data.creatorId in data.participantIds &&
+        isStringBounded(data.topic, 1, 120) &&
+        (!('introMessage' in data) || isStringBounded(data.introMessage, 0, 500)) &&
+        data.durationTier in ['ONE_HOUR', 'ONE_DAY', 'THREE_DAYS', 'SEVEN_DAYS', 'EXEMPT_FREE'] &&
+        data.durationMillis is int && data.durationMillis >= 0 && data.durationMillis <= 604800000 &&
+        data.grossPriceCents is int && data.grossPriceCents >= 0 && data.grossPriceCents <= 10000000 &&
+        data.platformFeePercent is int && data.platformFeePercent >= 0 && data.platformFeePercent <= 50 &&
+        data.platformFeeCents is int && data.platformFeeCents >= 0 &&
+        data.creatorNetCents is int && data.creatorNetCents >= 0 &&
+        isValidCurrency(data.currency) &&
+        data.paymentStatus in ['UNPAID_AWAITING_CHECKOUT', 'AUTHORIZED_HELD', 'CAPTURED_PAID', 'REFUNDED', 'EXEMPT_FREE'] &&
+        (!('paymentProvider' in data) || data.paymentProvider in ['PAYPAL', 'EXEMPT_FREE', 'STRIPE']) &&
+        (!('paypalOrderId' in data) || isStringBounded(data.paypalOrderId, 0, 200)) &&
+        (!('stripeCheckoutSessionId' in data) || isStringBounded(data.stripeCheckoutSessionId, 0, 200)) &&
+        data.status in ['PENDING_CREATOR', 'ACTIVE', 'DECLINED', 'EXPIRED', 'COMPLETED', 'BLOCKED'] &&
+        data.expiresAtMillis is int && data.expiresAtMillis >= 0 &&
+        (!('lastMessagePreview' in data) || isStringBounded(data.lastMessagePreview, 0, 200)) &&
+        (!('typingUserIds' in data) || isValidStringList(data.typingUserIds, 2)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.participantIds is list && data.participantIds.size() == 2 &&
+        isValidId(data.senderId) &&
+        data.senderId in data.participantIds &&
+        isStringBounded(data.senderName, 1, 60) &&
+        data.messageType in ['TEXT', 'VOICE_NOTE', 'PHOTO', 'VIDEO', 'VOICE_CALL_LOG', 'VIDEO_CALL_LOG'] &&
+        (!('textBody' in data) || isStringBounded(data.textBody, 0, 2000)) &&
+        (!('translatedText' in data) || isStringBounded(data.translatedText, 0, 2000)) &&
+        (!('mediaUrl' in data) || isStringBounded(data.mediaUrl, 0, 500)) &&
+        data.mediaDurationSec is int && data.mediaDurationSec >= 0 && data.mediaDurationSec <= 3600 &&
+        data.callDurationSec is int && data.callDurationSec >= 0 && data.callDurationSec <= 7200 &&
+        data.readByRecipient is bool &&
+        data.priceChargedCents is int && data.priceChargedCents >= 0 && data.priceChargedCents <= 500000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReview(data) {
+      return isValidId(data.creatorId) &&
+        isValidId(data.reviewerId) &&
+        data.creatorId != data.reviewerId &&
+        isStringBounded(data.reviewerName, 1, 60) &&
+        isValidId(data.conversationId) &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.qualityScore is int && data.qualityScore >= 1 && data.qualityScore <= 5 &&
+        isStringBounded(data.comment, 3, 600) &&
+        data.moderationStatus in ['APPROVED', 'FLAGGED', 'REMOVED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCommunityPost(data) {
+      return isValidId(data.authorId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        (!('authorPhotoUrl' in data) || isStringBounded(data.authorPhotoUrl, 0, 500)) &&
+        data.authorVerified is bool &&
+        data.postType in ['DISCUSSION', 'ANNOUNCEMENT', 'ACHIEVEMENT', 'CHALLENGE', 'INTEREST_GROUP'] &&
+        isStringBounded(data.interestGroup, 1, 60) &&
+        isStringBounded(data.title, 3, 140) &&
+        isStringBounded(data.body, 3, 2000) &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        isValidStringList(data.likedByUids, 200) &&
+        data.moderationStatus in ['ACTIVE', 'FLAGGED', 'REMOVED'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComment(data) {
+      return isValidId(data.postId) &&
+        isValidId(data.authorId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        (!('authorPhotoUrl' in data) || isStringBounded(data.authorPhotoUrl, 0, 500)) &&
+        isStringBounded(data.body, 1, 600) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReport(data) {
+      return isValidId(data.reporterId) &&
+        (!('targetUserId' in data) || isStringBounded(data.targetUserId, 0, 128)) &&
+        (!('targetContentId' in data) || isStringBounded(data.targetContentId, 0, 128)) &&
+        data.reportType in ['HARASSMENT', 'SCAM', 'UNLICENSED_ADVICE', 'SPAM', 'PAYMENT_DISPUTE', 'SUPPORT_TICKET'] &&
+        isStringBounded(data.reason, 5, 1000) &&
+        data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'DISMISSED'] &&
+        (!('adminNotes' in data) || isStringBounded(data.adminNotes, 0, 500)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlatformConfig(data) {
+      return data.commissionPercent is int && data.commissionPercent >= 0 && data.commissionPercent <= 50 &&
+        data.proMonthlyPriceCents is int && data.proMonthlyPriceCents >= 0 &&
+        data.eliteMonthlyPriceCents is int && data.eliteMonthlyPriceCents >= 0 &&
+        data.featuredBoostPriceCents is int && data.featuredBoostPriceCents >= 0 &&
+        isStringBounded(data.activeCampaignTitle, 0, 140) &&
+        data.activeCampaignDiscountPercent is int && data.activeCampaignDiscountPercent >= 0 && data.activeCampaignDiscountPercent <= 50 &&
+        isStringBounded(data.safetyPolicySummary, 0, 1000) &&
+        data.minWithdrawalCents is int && data.minWithdrawalCents >= 100 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list, write: if isAdmin();
+    }
+
+    match /platform_config/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(docId) && isValidPlatformConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /users_public/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().verifiedBadge == false &&
+        incoming().featuredCreator == false &&
+        incoming().suspendedAccount == false &&
+        incoming().ratingAvg == 0 &&
+        incoming().reviewCount == 0 &&
+        incoming().completedConversations == 0 &&
+        incoming().followersCount == 0 &&
+        incoming().membershipTier == 'FREE' &&
+        incoming().keys().hasAll(['userId','username','displayName','verifiedBadge','featuredCreator','availableNow','acceptingPaidRequests','suspendedAccount','pricePerHourCents','pricePerDayCents','priceThreeDaysCents','priceSevenDaysCents','voiceNotePriceCents','photoMessagePriceCents','videoMessagePriceCents','voiceCallPerMinCents','videoCallPerMinCents','promoDiscountPercent','dailyRequestLimit','ratingAvg','reviewCount','completedConversations','followersCount','adviceDisclaimerType','membershipTier','createdAt','updatedAt']) &&
+        isValidPublicProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidPublicProfile(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) &&
+         incoming().userId == existing().userId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().verifiedBadge == existing().verifiedBadge &&
+         incoming().featuredCreator == existing().featuredCreator &&
+         incoming().suspendedAccount == existing().suspendedAccount &&
+         incoming().ratingAvg == existing().ratingAvg &&
+         incoming().reviewCount == existing().reviewCount &&
+         incoming().followersCount == existing().followersCount &&
+         incoming().completedConversations >= existing().completedConversations &&
+         incoming().completedConversations <= existing().completedConversations + 1 &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['username','displayName','photoUrl','coverPhotoUrl','country','city','bio','specialties','interests','categories','languages','availableNow','acceptingPaidRequests','pricePerHourCents','pricePerDayCents','priceThreeDaysCents','priceSevenDaysCents','voiceNotePriceCents','photoMessagePriceCents','videoMessagePriceCents','voiceCallPerMinCents','videoCallPerMinCents','promoDiscountPercent','availabilityHours','dailyRequestLimit','adviceDisclaimerType','completedConversations','updatedAt'])) ||
+        (incoming().userId == existing().userId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['followersCount','updatedAt']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /users_private/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().availableBalanceCents == 0 &&
+        incoming().pendingBalanceCents == 0 &&
+        incoming().lifetimeEarningsCents == 0 &&
+        (!('paypalConnected' in incoming()) || incoming().paypalConnected == false) &&
+        (!('paypalMerchantId' in incoming()) || incoming().paypalMerchantId == '') &&
+        (!('stripeOnboardingComplete' in incoming()) || incoming().stripeOnboardingComplete == false) &&
+        incoming().identityVerificationStatus in ['UNVERIFIED', 'PENDING'] &&
+        incoming().keys().hasAll(['userId','birthYear','age18Confirmed','identityVerificationStatus','twoFactorPreferred','allowDirectMessagesFromFollowers','hideOnlineStatus','paypalEmail','paypalMerchantId','paypalConnected','preferredCurrency','availableBalanceCents','pendingBalanceCents','lifetimeEarningsCents','createdAt','updatedAt']) &&
+        isValidPrivateUser(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidPrivateUser(incoming()) && (
+        isAdmin() ||
+        (isOwner(userId) &&
+         incoming().userId == existing().userId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().availableBalanceCents == existing().availableBalanceCents &&
+         incoming().pendingBalanceCents == existing().pendingBalanceCents &&
+         incoming().lifetimeEarningsCents == existing().lifetimeEarningsCents &&
+         (!('paypalMerchantId' in existing()) || incoming().paypalMerchantId == existing().paypalMerchantId) &&
+         (!('paypalConnected' in existing()) || incoming().paypalConnected == existing().paypalConnected) &&
+         (!('stripeConnectAccountId' in existing()) || incoming().stripeConnectAccountId == existing().stripeConnectAccountId) &&
+         (!('stripeOnboardingComplete' in existing()) || incoming().stripeOnboardingComplete == existing().stripeOnboardingComplete) &&
+         (incoming().identityVerificationStatus == existing().identityVerificationStatus ||
+          (existing().identityVerificationStatus in ['UNVERIFIED', 'REJECTED'] && incoming().identityVerificationStatus == 'PENDING')) &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['email','birthYear','age18Confirmed','identityVerificationStatus','identityDocumentNote','twoFactorPreferred','allowDirectMessagesFromFollowers','hideOnlineStatus','exemptUserIds','blockedUserIds','favoriteCreatorIds','followingCreatorIds','paypalEmail','preferredCurrency','updatedAt']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) &&
+        (request.auth.uid in existing().participantIds || isAdmin());
+      allow list: if isSignedIn() &&
+        (request.auth.uid in resource.data.participantIds || isAdmin());
+      allow create: if isSignedIn() && isValidId(conversationId) &&
+        incoming().requesterId == request.auth.uid &&
+        request.auth.uid in incoming().participantIds &&
+        incoming().status == 'PENDING_CREATOR' &&
+        incoming().keys().hasAll(['requesterId','requesterName','creatorId','creatorName','participantIds','topic','durationTier','durationMillis','grossPriceCents','platformFeePercent','platformFeeCents','creatorNetCents','currency','paymentStatus','status','expiresAtMillis','createdAt','updatedAt']) &&
+        isValidConversation(incoming());
+      allow update: if isSignedIn() && isValidId(conversationId) && isValidConversation(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid in existing().participantIds &&
+         incoming().requesterId == existing().requesterId &&
+         incoming().creatorId == existing().creatorId &&
+         incoming().participantIds == existing().participantIds &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().grossPriceCents == existing().grossPriceCents &&
+         incoming().platformFeePercent == existing().platformFeePercent &&
+         incoming().platformFeeCents == existing().platformFeeCents &&
+         incoming().creatorNetCents == existing().creatorNetCents && (
+           // Creator accepts, declines, or blocks pending request
+           (request.auth.uid == existing().creatorId &&
+            existing().status == 'PENDING_CREATOR' &&
+            incoming().status in ['ACTIVE', 'DECLINED', 'BLOCKED'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status','paymentStatus','expiresAtMillis','updatedAt'])) ||
+           // Participants update live conversation preview, typing state, or mark completed/expired
+           (existing().status == 'ACTIVE' &&
+            incoming().status in ['ACTIVE', 'EXPIRED', 'COMPLETED', 'BLOCKED'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview','typingUserIds','status','updatedAt']))
+         ))
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(conversationId) && isValidId(messageId) &&
+          (request.auth.uid in existing().participantIds || isAdmin());
+        allow list: if isSignedIn() &&
+          (request.auth.uid in resource.data.participantIds || isAdmin());
+        allow create: if isSignedIn() && isValidId(conversationId) && isValidId(messageId) &&
+          incoming().senderId == request.auth.uid &&
+          request.auth.uid in incoming().participantIds &&
+          incoming().keys().hasAll(['participantIds','senderId','senderName','messageType','mediaDurationSec','callDurationSec','readByRecipient','priceChargedCents','createdAt']) &&
+          isValidChatMessage(incoming());
+        allow update: if isSignedIn() && isValidId(conversationId) && isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          request.auth.uid in existing().participantIds &&
+          incoming().senderId == existing().senderId &&
+          incoming().participantIds == existing().participantIds &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['readByRecipient','translatedText']);
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(reviewId) &&
+        incoming().reviewerId == request.auth.uid &&
+        incoming().moderationStatus == 'APPROVED' &&
+        exists(/databases/$(database)/documents/conversations/$(incoming().conversationId)) &&
+        incoming().keys().hasAll(['creatorId','reviewerId','reviewerName','conversationId','rating','qualityScore','comment','moderationStatus','createdAt']) &&
+        isValidReview(incoming());
+      allow update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming());
+      allow delete: if isAdmin() || (isSignedIn() && isValidId(reviewId) && existing().reviewerId == request.auth.uid);
+    }
+
+    match /community_posts/{postId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(postId) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().moderationStatus == 'ACTIVE' &&
+        incoming().likesCount == 0 &&
+        incoming().commentsCount == 0 &&
+        incoming().likedByUids.size() == 0 &&
+        incoming().keys().hasAll(['authorId','authorName','authorVerified','postType','interestGroup','title','body','likesCount','commentsCount','likedByUids','moderationStatus','createdAt','updatedAt']) &&
+        isValidCommunityPost(incoming());
+      allow update: if isSignedIn() && isValidId(postId) && isValidCommunityPost(incoming()) && (
+        isAdmin() ||
+        (request.auth.uid == existing().authorId &&
+         incoming().authorId == existing().authorId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['title','body','interestGroup','updatedAt'])) ||
+        (incoming().authorId == existing().authorId &&
+         incoming().createdAt == existing().createdAt &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['likesCount','likedByUids','commentsCount','updatedAt']))
+      );
+      allow delete: if isAdmin() || (isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+          incoming().authorId == request.auth.uid &&
+          incoming().postId == postId &&
+          incoming().keys().hasAll(['postId','authorId','authorName','body','createdAt']) &&
+          isValidComment(incoming());
+        allow delete: if isAdmin() || (isSignedIn() && isValidId(commentId) && existing().authorId == request.auth.uid);
+      }
+    }
+
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) &&
+        (existing().reporterId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.reporterId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(reportId) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().status == 'OPEN' &&
+        incoming().keys().hasAll(['reporterId','reportType','reason','status','createdAt','updatedAt']) &&
+        isValidReport(incoming());
+      allow update: if isAdmin() && isValidId(reportId) && isValidReport(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}
