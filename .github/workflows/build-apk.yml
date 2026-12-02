@@ -45,7 +45,7 @@ jobs:
           '        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",' \
           '        "android_client_info": { "package_name": "com.redeemedwarrior.ohanatalk" }' \
           '      },' \
-          '      "oauth_client": [],' \
+          '      "oauth_client": [' \n          '        { "client_id": "000000000000-placeholder.apps.googleusercontent.com", "client_type": 3 }' \n          '      ],' \
           '      "api_key": [{ "current_key": "AIzaSyA-PLACEHOLDER-0000000000000000000" }],' \
           '      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }' \
           '    }' \
