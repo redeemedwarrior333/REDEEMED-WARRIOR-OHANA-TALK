@@ -125,6 +125,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "8322008385-4ql6chsrf9ahjjfoqaenlaop748jv1rl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.redeemedwarrior.vxqmtb",
+            "certificate_hash": "0b8ae9b71f887e5913596c171f1ea1915927a828"
+          }
+        },
+        {
           "client_id": "8322008385-qmsfej65lprd4h6jgvh1j02f04m3fla1.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
